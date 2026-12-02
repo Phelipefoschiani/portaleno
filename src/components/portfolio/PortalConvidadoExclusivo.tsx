@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { EMPRESA } from '../../lib/empresa';
+import { EMPRESA, empresaAtual } from '../../lib/empresa';
 import {
   Building2,
   Calendar,
@@ -503,7 +503,7 @@ export function PortalConvidadoExclusivo({
                   <span>Galeria de Fotos da Fábrica, Lavouras & Lotes Técnicos</span>
                 </h2>
                 <p className="text-xs sm:text-sm text-emerald-300/80 mt-1">
-                  Imagens reais de nossa estrutura industrial em Jacarezinho/PR, processos de moagem, flash drying e expedição de sacarias.
+                  Imagens reais de nossa estrutura industrial{empresaAtual().cidade_uf ? ` em ${empresaAtual().cidade_uf}` : ''}, processos de moagem, flash drying e expedição de sacarias.
                 </p>
               </div>
 

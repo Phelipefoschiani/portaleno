@@ -30,6 +30,7 @@ import { SegmentosVendaModal } from './SegmentosVendaModal';
 import { SegmentoVenda, carregarSegmentosVenda } from '../../data/segmentosData';
 import { CampoPrecoTabela } from './CampoPrecoTabela';
 import { gerarPdfTabelaPreco, LinhaTabelaPrecoPdf } from '../../lib/pdfTabelaPreco';
+import { empresaAtual } from '../../lib/empresa';
 
 interface Props {
   onNavigate?: (tabId: string) => void;
@@ -319,7 +320,7 @@ export function ProdutosTabelaPreco({ onNavigate }: Props) {
       texto += `  ${partes.join(' | ')}\n`;
     });
 
-    texto += `\n*Observações:* Pedidos sujeitos a confirmação de estoque e crédito.\nContato Comercial: (44) 3639-8200`;
+    texto += `\n*Observações:* Pedidos sujeitos a confirmação de estoque e crédito.${empresaAtual().telefone ? `\nContato Comercial: ${empresaAtual().telefone}` : ''}`;
 
     navigator.clipboard.writeText(texto).then(() => {
       setCopiado(true);

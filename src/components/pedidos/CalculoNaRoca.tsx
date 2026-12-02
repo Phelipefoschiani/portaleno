@@ -47,12 +47,12 @@ import { Agricultor } from '../../data/mockStore';
 import { importarPesagensDoApp } from '../../roca/importarPesagens';
 import { carregarAgricultores, EVENTO_CADASTROS_ATUALIZADOS } from '../../data/cadastrosData';
 import { hojeISO, paraISO, formatarDataBR, somarDias } from '../../lib/datas';
-import { EMPRESA } from '../../lib/empresa';
 import { CabecalhoPagina, BotaoPrimario, BotaoSecundario } from '../ui/CabecalhoPagina';
 import { BarraFiltros, CampoBusca, Segmentado, SeletorFiltro } from '../ui/BarraFiltros';
 import { TabelaDados, Th, Td, tabela } from '../ui/TabelaDados';
 import { StatusChip } from '../ui/StatusChip';
 import { EstadoVazio } from '../ui/EstadoVazio';
+import { EMPRESA, empresaAtual, juntar } from '../../lib/empresa';
 
 interface Props {
   onNavigate?: (pageId: string) => void;
@@ -569,12 +569,12 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16);
       doc.setTextColor(verdeEscuro[0], verdeEscuro[1], verdeEscuro[2]);
-      doc.text(EMPRESA.razao.toUpperCase(), 38, 20);
+      doc.text(empresaAtual().razao.toUpperCase(), 38, 20);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(cinzaTexto[0], cinzaTexto[1], cinzaTexto[2]);
-      doc.text(`CNPJ: ${EMPRESA.cnpj} • ${EMPRESA.endereco} • ${EMPRESA.telefone}`, 38, 25);
+      doc.text(juntar([empresaAtual().cnpj && `CNPJ: ${empresaAtual().cnpj}`, empresaAtual().endereco, empresaAtual().telefone], ' • '), 38, 25);
 
       // Caixa do Ticket
       doc.setFont('helvetica', 'bold');
@@ -683,7 +683,7 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(10);
           doc.setTextColor(verdeEscuro[0], verdeEscuro[1], verdeEscuro[2]);
-          doc.text(`${EMPRESA.razao.toUpperCase()} - Romaneio ${ticketModal.numero_ticket} (Continuação)`, 14, 20);
+          doc.text(`${empresaAtual().razao.toUpperCase()} - Romaneio ${ticketModal.numero_ticket} (Continuação)`, 14, 20);
           currentY = 26;
           desenharCabecalhoTabela(currentY);
           currentY += 6;
@@ -726,7 +726,7 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10);
         doc.setTextColor(verdeEscuro[0], verdeEscuro[1], verdeEscuro[2]);
-        doc.text(`${EMPRESA.razao.toUpperCase()} - Romaneio ${ticketModal.numero_ticket} (Totais)`, 14, 20);
+        doc.text(`${empresaAtual().razao.toUpperCase()} - Romaneio ${ticketModal.numero_ticket} (Totais)`, 14, 20);
         currentY = 26;
       } else {
         currentY += 4;
@@ -783,7 +783,7 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
       doc.setFontSize(8);
       doc.setTextColor(pretoTexto[0], pretoTexto[1], pretoTexto[2]);
       doc.text(ticketModal.fornecedor_nome, 57.5, assinaturasY + 4, { align: 'center' });
-      doc.text(ticketModal.pesador_responsavel || EMPRESA.razao, 152.5, assinaturasY + 4, { align: 'center' });
+      doc.text(ticketModal.pesador_responsavel || empresaAtual().razao, 152.5, assinaturasY + 4, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7);
@@ -1162,7 +1162,7 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
                       : 'Nova Pesagem de Mandioca na Roça (Saco a Saco)'}
                   </h3>
                   <p className="text-[11px] text-cinza">
-                    Lançamento de pesagem individual na colheita • {EMPRESA.razao}
+                    Lançamento de pesagem individual na colheita • {empresaAtual().razao}
                   </p>
                 </div>
               </div>
@@ -1678,10 +1678,10 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
                     <img src={EMPRESA.logo} alt="Grupo ENO" style={{ height: '64px', width: 'auto' }} />
                     <div>
                       <h1 style={{ color: '#064e3b', fontWeight: 900, fontSize: '22px', margin: 0 }}>
-                        {EMPRESA.razao.toUpperCase()}
+                        {empresaAtual().razao.toUpperCase()}
                       </h1>
                       <p style={{ color: '#64748b', fontSize: '11px', fontFamily: 'monospace', margin: '2px 0 0 0' }}>
-                        CNPJ: {EMPRESA.cnpj} • {EMPRESA.endereco} • {EMPRESA.telefone}
+                        {juntar([empresaAtual().cnpj && `CNPJ: ${empresaAtual().cnpj}`, empresaAtual().endereco, empresaAtual().telefone], ' • ')}
                       </p>
                     </div>
                   </div>
@@ -1919,7 +1919,7 @@ export function CalculoNaRocaComponent({ onNavigate }: Props) {
                   </div>
                   <div style={{ borderTop: '1px solid #94a3b8', paddingTop: '8px' }}>
                     <strong style={{ color: '#0f172a', display: 'block' }}>{ticketModal.pesador_responsavel}</strong>
-                    <span style={{ color: '#64748b', fontSize: '10px' }}>{EMPRESA.razao} (Balança/Campo)</span>
+                    <span style={{ color: '#64748b', fontSize: '10px' }}>{empresaAtual().razao} (Balança/Campo)</span>
                   </div>
                 </div>
               </div>

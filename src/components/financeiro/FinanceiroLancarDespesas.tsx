@@ -49,6 +49,7 @@ import { CampoNotaFornecedor } from '../ui/CampoNotaFornecedor';
 import { NotaFornecedor, guardarNotaEntrada, removerNotasEntradaDoVinculo, notaEntradaJaGuardada, textoNota } from '../../data/notasFornecedorData';
 import type { DadosNFe } from '../../lib/nfeXml';
 import { carregarCalculosNaRoca, definirPagamentoCalculoRoca, excluirCalculoNaRoca, estornarPagamentoCalculoRoca } from '../../data/calculoRocaData';
+import { empresaAtual, juntar } from '../../lib/empresa';
 
 interface Props {
   onNavigate?: (tabId: string) => void;
@@ -588,16 +589,17 @@ export function FinanceiroLancarDespesas({ onNavigate }: Props) {
 
       pdf.setFontSize(13);
       pdf.setTextColor(6, 78, 59);
-      pdf.text('GRUPO ENO ALIMENTOS', 30, 20);
+      const emp = empresaAtual();
+      pdf.text(emp.nome.toUpperCase(), 30, 20);
 
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(8.5);
       pdf.setTextColor(71, 85, 105);
-      pdf.text('Grupo ENO Indústria e Comércio de Produtos Alimentícios Ltda', 30, 24.5);
+      pdf.text(emp.razao, 30, 24.5);
       pdf.setFontSize(7.5);
       pdf.setTextColor(100, 116, 139);
-      pdf.text('CNPJ: 45.981.234/0001-90  |  IE: 908.412.301-12', 30, 28.5);
-      pdf.text('Distrito Industrial — Jacarezinho / PR  |  Tel: (43) 3511-9000', 30, 32.5);
+      pdf.text(juntar([emp.cnpj && `CNPJ: ${emp.cnpj}`, emp.ie && `IE: ${emp.ie}`], '  |  '), 30, 28.5);
+      pdf.text(juntar([emp.endereco, emp.telefone && `Tel: ${emp.telefone}`], '  |  '), 30, 32.5);
 
       // Badge Pedido de Compra
       pdf.setFillColor(6, 78, 59);
@@ -1266,12 +1268,12 @@ export function FinanceiroLancarDespesas({ onNavigate }: Props) {
                       ENO
                     </div>
                     <h1 className="text-sm font-black text-emerald-950 uppercase">
-                      Grupo ENO Alimentos
+                      {empresaAtual().nome}
                     </h1>
                   </div>
-                  <div className="text-[10px] text-slate-600">Grupo ENO Indústria e Comércio de Produtos Alimentícios Ltda</div>
-                  <div className="text-[9px] text-slate-500">CNPJ: 45.981.234/0001-90 | IE: 908.412.301-12</div>
-                  <div className="text-[9px] text-slate-500">Distrito Industrial — Jacarezinho / PR | Tel: (43) 3511-9000</div>
+                  <div className="text-[10px] text-slate-600">{empresaAtual().razao}</div>
+                  <div className="text-[9px] text-slate-500">{juntar([empresaAtual().cnpj && `CNPJ: ${empresaAtual().cnpj}`, empresaAtual().ie && `IE: ${empresaAtual().ie}`], ' | ')}</div>
+                  <div className="text-[9px] text-slate-500">{juntar([empresaAtual().endereco, empresaAtual().telefone && `Tel: ${empresaAtual().telefone}`], ' | ')}</div>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="inline-block px-2 py-0.5 bg-emerald-900 text-white font-black text-[10px] rounded uppercase">

@@ -54,11 +54,15 @@ export function ContaEmpresa({ onFechar }: { onFechar: () => void }) {
             </div>
             <div>
               <label className={rotulo}>Razão social</label>
-              <input className={campo} value={dados.razao_social || ''} onChange={e => set('razao_social', e.target.value)} placeholder="Ex: Grupo ENO Agroindustrial Ltda" />
+              <input className={campo} value={dados.razao_social || ''} onChange={e => set('razao_social', e.target.value)} placeholder="Razão social do CNPJ" />
             </div>
             <div>
               <label className={rotulo}>CPF ou CNPJ</label>
               <input className={`${campo} tabular-nums`} inputMode="numeric" value={dados.cpf_cnpj || ''} onChange={e => set('cpf_cnpj', mascaraCpfCnpj(e.target.value))} placeholder="00.000.000/0000-00" />
+            </div>
+            <div>
+              <label className={rotulo}>Inscrição estadual</label>
+              <input className={`${campo} tabular-nums`} value={dados.inscricao_estadual || ''} onChange={e => set('inscricao_estadual', e.target.value)} placeholder="Opcional" />
             </div>
             <div>
               <label className={rotulo}>Telefone</label>
@@ -79,11 +83,11 @@ export function ContaEmpresa({ onFechar }: { onFechar: () => void }) {
               </div>
               <div className="sm:col-span-4">
                 <label className={rotulo}>Rua / rodovia</label>
-                <input className={campo} value={dados.logradouro || ''} onChange={e => set('logradouro', e.target.value)} placeholder="Ex: Rodovia PR-482" />
+                <input className={campo} value={dados.logradouro || ''} onChange={e => set('logradouro', e.target.value)} placeholder="Rua, avenida ou rodovia" />
               </div>
               <div className="sm:col-span-2">
                 <label className={rotulo}>Número / km</label>
-                <input className={campo} value={dados.numero || ''} onChange={e => set('numero', e.target.value)} placeholder="Ex: km 14" />
+                <input className={campo} value={dados.numero || ''} onChange={e => set('numero', e.target.value)} placeholder="Número ou km" />
               </div>
               <div className="sm:col-span-2">
                 <label className={rotulo}>Bairro</label>

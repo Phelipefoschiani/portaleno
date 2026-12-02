@@ -65,12 +65,12 @@ import {
   EVENTO_CADASTROS_ATUALIZADOS
 } from '../../data/cadastrosData';
 import { hojeISO, paraISO, formatarDataBR, somarDias } from '../../lib/datas';
-import { EMPRESA } from '../../lib/empresa';
 import { CabecalhoPagina, BotaoPrimario, BotaoSecundario } from '../ui/CabecalhoPagina';
 import { BarraFiltros, CampoBusca, Segmentado, SeletorFiltro } from '../ui/BarraFiltros';
 import { TabelaDados, Th, Td, tabela } from '../ui/TabelaDados';
 import { StatusChip } from '../ui/StatusChip';
 import { EstadoVazio } from '../ui/EstadoVazio';
+import { EMPRESA, empresaAtual, juntar } from '../../lib/empresa';
 
 export function PedidoCompra() {
   const [pedidos, setPedidos] = useState<PedidoCompraGeral[]>(carregarPedidosCompra());
@@ -700,16 +700,17 @@ export function PedidoCompra() {
       
       pdf.setFontSize(13);
       pdf.setTextColor(6, 78, 59);
-      pdf.text(EMPRESA.nome, 30, 20);
+      const emp = empresaAtual();
+      pdf.text(emp.nome, 30, 20);
       
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(8.5);
       pdf.setTextColor(71, 85, 105);
-      pdf.text(EMPRESA.razao, 30, 24.5);
+      pdf.text(emp.razao, 30, 24.5);
       pdf.setFontSize(7.5);
       pdf.setTextColor(100, 116, 139);
-      pdf.text(`CNPJ: ${EMPRESA.cnpj}  |  ${EMPRESA.endereco}`, 30, 28.5);
-      pdf.text(`Tel: ${EMPRESA.telefone}  |  ${EMPRESA.email}`, 30, 32.5);
+      pdf.text(juntar([emp.cnpj && `CNPJ: ${emp.cnpj}`, emp.ie && `IE: ${emp.ie}`, emp.endereco], '  |  '), 30, 28.5);
+      pdf.text(juntar([emp.telefone && `Tel: ${emp.telefone}`, emp.email], '  |  '), 30, 32.5);
       
       // Badge PEDIDO DE COMPRA
       pdf.setFillColor(6, 78, 59);
@@ -860,7 +861,7 @@ export function PedidoCompra() {
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(8.5);
       pdf.setTextColor(15, 23, 42);
-      pdf.text(EMPRESA.razao, 57.5, signY + 5, { align: 'center' });
+      pdf.text(emp.razao, 57.5, signY + 5, { align: 'center' });
       pdf.text(nome || 'Fornecedor', 152.5, signY + 5, { align: 'center' });
       
       // Processo de Download Seguro para qualquer navegador e iframe
@@ -1869,17 +1870,17 @@ export function PedidoCompra() {
                     <div className="flex items-center gap-2">
                       <img src={EMPRESA.logo} alt="" className="w-7 h-7 object-contain" />
                       <h1 className="text-sm font-extrabold text-eno-800 tracking-tight uppercase">
-                        {EMPRESA.nome}
+                        {empresaAtual().nome}
                       </h1>
                     </div>
                     <div className="text-[10px] text-tinta-2 font-medium">
-                      {EMPRESA.razao}
+                      {empresaAtual().razao}
                     </div>
                     <div className="text-[9px] text-cinza">
-                      CNPJ: <strong>{EMPRESA.cnpj}</strong> | {EMPRESA.endereco}
+                      {juntar([empresaAtual().cnpj && `CNPJ: ${empresaAtual().cnpj}`, empresaAtual().endereco], ' | ')}
                     </div>
                     <div className="text-[9px] text-cinza">
-                      Tel: {EMPRESA.telefone} | {EMPRESA.email}
+                      {juntar([empresaAtual().telefone && `Tel: ${empresaAtual().telefone}`, empresaAtual().email], ' | ')}
                     </div>
                   </div>
 
@@ -1993,7 +1994,7 @@ export function PedidoCompra() {
                 <div className="pt-4 grid grid-cols-2 gap-6 text-center text-xs">
                   <div className="space-y-1">
                     <div className="border-t border-linha-forte w-4/5 mx-auto pt-1"></div>
-                    <div className="font-bold text-tinta text-[11px]">{EMPRESA.razao}</div>
+                    <div className="font-bold text-tinta text-[11px]">{empresaAtual().razao}</div>
                   </div>
 
                   <div className="space-y-1">

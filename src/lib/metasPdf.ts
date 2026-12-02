@@ -1,6 +1,5 @@
 // Folha A4 com os objetivos de representantes, para mandar a eles.
 import { jsPDF } from 'jspdf';
-import { EMPRESA } from './empresa';
 import { hojeISO, formatarDataBR } from './datas';
 import {
   MetaVenda,
@@ -13,6 +12,7 @@ import {
 } from '../data/metasData';
 import { PedidoVenda } from '../data/pedidosVendaData';
 import { ProdutoEstoque } from '../data/produtosData';
+import { EMPRESA, empresaAtual, juntar } from './empresa';
 
 export interface RepresentanteMeta {
   id: string;
@@ -43,11 +43,11 @@ export function gerarPdfMetas(
     pdf.setTextColor(VERDE[0], VERDE[1], VERDE[2]);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(15);
-    pdf.text(EMPRESA.razao.toUpperCase(), 38, y + 4);
+    pdf.text(empresaAtual().razao.toUpperCase(), 38, y + 4);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(9);
     pdf.setTextColor(CINZA[0], CINZA[1], CINZA[2]);
-    pdf.text(`CNPJ: ${EMPRESA.cnpj} • ${EMPRESA.endereco} • ${EMPRESA.telefone}`, 38, y + 10);
+    pdf.text(juntar([empresaAtual().cnpj && `CNPJ: ${empresaAtual().cnpj}`, empresaAtual().endereco, empresaAtual().telefone], ' • '), 38, y + 10);
     y += 24;
 
     pdf.setFillColor(VERDE[0], VERDE[1], VERDE[2]);

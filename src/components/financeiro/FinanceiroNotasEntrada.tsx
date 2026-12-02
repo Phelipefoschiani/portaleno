@@ -6,7 +6,6 @@ import { BarraFiltros, Segmentado, CampoBusca } from '../ui/BarraFiltros';
 import { TabelaDados, Th, Td, tabela } from '../ui/TabelaDados';
 import { StatusChip } from '../ui/StatusChip';
 import { EstadoVazio } from '../ui/EstadoVazio';
-import { EMPRESA } from '../../lib/empresa';
 import { ModalFolha, Campo, campo, ListaCartoes, ItemCartao, botaoLinhaSecundario } from './finUi';
 import {
   NotaFiscalEntrada,
@@ -18,6 +17,7 @@ import {
 import { hojeISO, formatarDataBR, compararDatas } from '../../lib/datas';
 import { FinanceiroNavTabs } from './FinanceiroNavTabs';
 import { ChaveAcesso } from '../ui/ChaveAcesso';
+import { empresaAtual } from '../../lib/empresa';
 
 interface Props {
   onNavigate?: (tabId: string) => void;
@@ -281,8 +281,8 @@ export function FinanceiroNotasEntrada({ onNavigate }: Props) {
               </div>
               <div className="min-w-0">
                 <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-cinza">Destinatário</dt>
-                <dd className="font-semibold text-tinta">{EMPRESA.razao}</dd>
-                <dd className="text-[12px] text-cinza tabular-nums">CNPJ {EMPRESA.cnpj}</dd>
+                <dd className="font-semibold text-tinta">{empresaAtual().razao}</dd>
+                <dd className="text-[12px] text-cinza tabular-nums">{empresaAtual().cnpj ? `CNPJ ${empresaAtual().cnpj}` : 'CNPJ não preenchido em Dados da empresa'}</dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-cinza">Produto</dt>

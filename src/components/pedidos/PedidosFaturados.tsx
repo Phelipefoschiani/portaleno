@@ -111,7 +111,7 @@ Chave de Acesso: ${nf.chave_acesso}`);
     setDataProgramadaInput(p.programacao_entrega?.data_programada || amanha.toLocaleDateString('pt-BR'));
     setTransportadoraEntregaInput(p.programacao_entrega?.transportadora || p.transportadora || '');
     setMotoristaEntregaInput(p.programacao_entrega?.motorista || p.motorista_nome || '');
-    setTelefoneMotoristaInput(p.programacao_entrega?.telefone_motorista || '(14) 99872-3321');
+    setTelefoneMotoristaInput(p.programacao_entrega?.telefone_motorista || '');
     setPlacaEntregaInput(p.programacao_entrega?.placa || p.placa_veiculo || '');
   };
 

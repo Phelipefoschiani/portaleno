@@ -34,6 +34,7 @@ function itensDaReceita(rec?: ReceitaIndustrial): ItemFichaTecnica[] {
   }));
 }
 import { ProdutosNavTabs } from './ProdutosNavTabs';
+import { empresaAtual, juntar } from '../../lib/empresa';
 
 interface Props {
   onNavigate?: (tabId: string) => void;
@@ -663,7 +664,7 @@ export function ProdutosFichaTecnica({ onNavigate }: Props) {
             <header className="px-5 sm:px-8 pt-5 pb-4 border-b-2 border-tinta flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
               <div>
                 <div className="text-[18px] sm:text-[20px] font-extrabold tracking-[-0.01em]">GRUPO ENO AGROINDUSTRIAL</div>
-                <p className="text-[11.5px] text-cinza leading-snug">Fecularia & Mandioca Gourmet · Rodovia PR-482, km 14 · CNPJ 14.882.910/0001-44</p>
+                <p className="text-[11.5px] text-cinza leading-snug">{juntar(['Fecularia & Mandioca Gourmet', empresaAtual().endereco, empresaAtual().cnpj && `CNPJ ${empresaAtual().cnpj}`])}</p>
               </div>
               <div className="sm:text-right">
                 <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-ouro-escuro">Ficha técnica oficial</div>

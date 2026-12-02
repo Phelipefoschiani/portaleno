@@ -8,6 +8,7 @@ import { carregarEstoqueProdutos, carregarFichasTecnicas, ProdutoEstoque } from 
 import { hojeISO, parseData, formatarDataBR } from '../../lib/datas';
 import { ProdutosNavTabs } from './ProdutosNavTabs';
 import { lotesConcluidosDoProduto, EVENTO_OPS, OrdemProducao } from '../../data/ordensProducaoData';
+import { empresaAtual, juntar } from '../../lib/empresa';
 
 interface Props {
   onNavigate?: (tabId: string) => void;
@@ -198,7 +199,7 @@ export function ProdutosEtiqueta({ onNavigate }: Props) {
                 <div className="text-[10.5px] text-tinta-2 space-y-0.5 leading-snug">
                   <p><strong>NÃO CONTÉM GLÚTEN.</strong> Produto 100% natural obtido da raiz de mandioca fresca.</p>
                   <p>Conservar em local seco, arejado, sobre estrados e afastado de paredes.</p>
-                  <p className="text-[9.5px] text-cinza">Indústria Brasileira • CNPJ 14.285.901/0001-44 • Rod. PR-180 km 12</p>
+                  <p className="text-[9.5px] text-cinza">{juntar(['Indústria Brasileira', empresaAtual().cnpj && `CNPJ ${empresaAtual().cnpj}`, empresaAtual().endereco], ' • ')}</p>
                 </div>
 
                 <div className="pt-1 flex flex-col items-center">

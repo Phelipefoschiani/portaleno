@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Send, CheckCircle2, Phone, MapPin } from 'lucide-react';
 import { HeaderInstitucional } from '../home/HeaderInstitucional';
 import { PaginaInstitucional } from '../../App';
+import { empresaAtual } from '../../lib/empresa';
 
 interface PaginaContatoProps {
   onVoltar: () => void;
@@ -58,7 +59,7 @@ export function PaginaContato({ onVoltar, onNavigatePortal, onNavigate }: Pagina
               </div>
               <div>
                 <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Telefone / WhatsApp</div>
-                <div className="text-sm font-bold text-slate-900 mt-0.5">(11) 99999-9999</div>
+                <div className="text-sm font-bold text-slate-900 mt-0.5">{empresaAtual().telefone || '—'}</div>
               </div>
             </div>
 
@@ -68,7 +69,7 @@ export function PaginaContato({ onVoltar, onNavigatePortal, onNavigate }: Pagina
               </div>
               <div>
                 <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">E-mail Corporativo</div>
-                <div className="text-sm font-bold text-slate-900 mt-0.5">contato@grupoeno.com.br</div>
+                <div className="text-sm font-bold text-slate-900 mt-0.5">{empresaAtual().email || '—'}</div>
               </div>
             </div>
 

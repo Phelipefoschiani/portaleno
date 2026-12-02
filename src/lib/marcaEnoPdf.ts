@@ -107,7 +107,7 @@ export function desenharFaixaMarca(doc: jsPDF, dados: FaixaMarcaPdf, logo: { dat
     doc.addImage(logo.dataUrl, 'PNG', M, 9, larg, alt, 'logo_marca', 'FAST');
     xTexto = M + larg + 5;
   }
-  // Dados da empresa vêm da ficha do administrador (fallback: dados padrão)
+  // Dados da empresa vêm de Conta > Dados da empresa (o que não foi preenchido fica de fora)
   const emp = empresaAtual();
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
@@ -128,7 +128,7 @@ export function desenharFaixaMarca(doc: jsPDF, dados: FaixaMarcaPdf, logo: { dat
 
   doc.setFontSize(6.8);
   doc.setTextColor(138, 186, 158);
-  const contato = [emp.endereco, emp.cnpj ? `CNPJ ${emp.cnpj}` : '', emp.telefone, emp.email].filter(Boolean).join('  ·  ');
+  const contato = [emp.endereco, emp.cnpj ? `CNPJ ${emp.cnpj}` : '', emp.ie ? `IE ${emp.ie}` : '', emp.telefone, emp.email].filter(Boolean).join('  ·  ');
   doc.text(contato, M, 41.5);
   return altura + 1.1;
 }
