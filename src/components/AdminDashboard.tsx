@@ -1,41 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { LogOut, ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
-import { CadastroClientes } from './cadastros/CadastroClientes';
-import { CadastroFornecedores } from './cadastros/CadastroFornecedores';
-import { CadastroAgricultores } from './cadastros/CadastroAgricultores';
-import { CadastroRCA } from './cadastros/CadastroRCA';
-import { CadastroProvisorioPortifolio } from './cadastros/CadastroProvisorioPortifolio';
-import { CadastroProducao } from './cadastros/CadastroProducao';
-import { CalculoNaRocaComponent } from './pedidos/CalculoNaRoca';
-import { PedidoCompra } from './pedidos/PedidoCompra';
-import { PedidosOrcamentosSugestivo } from './pedidos/PedidosOrcamentosSugestivo';
-import { PedidosEmProducao } from './pedidos/PedidosEmProducao';
-import { OrdensProducaoPainel } from './producao/OrdensProducaoPainel';
-import { PedidosAFaturar } from './pedidos/PedidosAFaturar';
-import { PedidosFaturados } from './pedidos/PedidosFaturados';
-import { PedidosEntregues } from './pedidos/PedidosEntregues';
-import { PedidosRelatorios } from './pedidos/PedidosRelatorios';
-import { ProdutosReceita } from './produtos/ProdutosReceita';
-import { ProdutosEstoqueCadastro } from './produtos/ProdutosEstoqueCadastro';
-import { ProdutosMateriaPrima } from './produtos/ProdutosMateriaPrima';
-import { ProdutosRelatorios } from './produtos/ProdutosRelatorios';
-import { ProdutosFichaTecnica } from './produtos/ProdutosFichaTecnica';
-import { ProdutosTabelaPreco } from './produtos/ProdutosTabelaPreco';
-import { ProdutosEtiqueta } from './produtos/ProdutosEtiqueta';
-import { NotificacoesAceites } from './notificacoes/NotificacoesAceites';
-import { MapeamentoClientes } from './mapeamento/MapeamentoClientes';
-import { AplicativoRoca } from './aplicativo/AplicativoRoca';
-import { MetasVendas } from './pedidos/MetasVendas';
-import { FinanceiroAReceber } from './financeiro/FinanceiroAReceber';
-import { FinanceiroAPagar } from './financeiro/FinanceiroAPagar';
-import { FinanceiroLancarDespesas } from './financeiro/FinanceiroLancarDespesas';
-import { FinanceiroNotasSaida } from './financeiro/FinanceiroNotasSaida';
-import { FinanceiroNotasEntrada } from './financeiro/FinanceiroNotasEntrada';
-import { FinanceiroLancarReceita } from './financeiro/FinanceiroLancarReceita';
-import { FinanceiroCaixaInvestimento } from './financeiro/FinanceiroCaixaInvestimento';
-import { VisaoGeralDashboard } from './visao_geral/VisaoGeralDashboard';
-import { PortalControleSitio } from './portais/PortalControleSitio';
-import { UsuariosAcessos } from './cadastros/UsuariosAcessos';
 import { obterSessao } from '../lib/auth';
 import { EMPRESA } from '../lib/empresa';
 import { carregarPedidosVenda } from '../data/pedidosVendaData';
@@ -44,6 +8,44 @@ import { carregarTitulosReceber, carregarTitulosPagar } from '../data/financeiro
 import { carregarClientes } from '../data/clientesData';
 import { DentroDoShell } from './ui/ShellContext';
 import { ContaEmpresa } from './ContaEmpresa';
+
+// Cada tela é baixada só quando é aberta (o sistema abre mais rápido)
+const CadastroClientes = lazy(() => import('./cadastros/CadastroClientes').then(m => ({ default: m.CadastroClientes })));
+const CadastroFornecedores = lazy(() => import('./cadastros/CadastroFornecedores').then(m => ({ default: m.CadastroFornecedores })));
+const CadastroAgricultores = lazy(() => import('./cadastros/CadastroAgricultores').then(m => ({ default: m.CadastroAgricultores })));
+const CadastroRCA = lazy(() => import('./cadastros/CadastroRCA').then(m => ({ default: m.CadastroRCA })));
+const CadastroProvisorioPortifolio = lazy(() => import('./cadastros/CadastroProvisorioPortifolio').then(m => ({ default: m.CadastroProvisorioPortifolio })));
+const CadastroProducao = lazy(() => import('./cadastros/CadastroProducao').then(m => ({ default: m.CadastroProducao })));
+const CalculoNaRocaComponent = lazy(() => import('./pedidos/CalculoNaRoca').then(m => ({ default: m.CalculoNaRocaComponent })));
+const PedidoCompra = lazy(() => import('./pedidos/PedidoCompra').then(m => ({ default: m.PedidoCompra })));
+const PedidosOrcamentosSugestivo = lazy(() => import('./pedidos/PedidosOrcamentosSugestivo').then(m => ({ default: m.PedidosOrcamentosSugestivo })));
+const PedidosEmProducao = lazy(() => import('./pedidos/PedidosEmProducao').then(m => ({ default: m.PedidosEmProducao })));
+const OrdensProducaoPainel = lazy(() => import('./producao/OrdensProducaoPainel').then(m => ({ default: m.OrdensProducaoPainel })));
+const PedidosAFaturar = lazy(() => import('./pedidos/PedidosAFaturar').then(m => ({ default: m.PedidosAFaturar })));
+const PedidosFaturados = lazy(() => import('./pedidos/PedidosFaturados').then(m => ({ default: m.PedidosFaturados })));
+const PedidosEntregues = lazy(() => import('./pedidos/PedidosEntregues').then(m => ({ default: m.PedidosEntregues })));
+const PedidosRelatorios = lazy(() => import('./pedidos/PedidosRelatorios').then(m => ({ default: m.PedidosRelatorios })));
+const ProdutosReceita = lazy(() => import('./produtos/ProdutosReceita').then(m => ({ default: m.ProdutosReceita })));
+const ProdutosEstoqueCadastro = lazy(() => import('./produtos/ProdutosEstoqueCadastro').then(m => ({ default: m.ProdutosEstoqueCadastro })));
+const ProdutosMateriaPrima = lazy(() => import('./produtos/ProdutosMateriaPrima').then(m => ({ default: m.ProdutosMateriaPrima })));
+const ProdutosRelatorios = lazy(() => import('./produtos/ProdutosRelatorios').then(m => ({ default: m.ProdutosRelatorios })));
+const ProdutosFichaTecnica = lazy(() => import('./produtos/ProdutosFichaTecnica').then(m => ({ default: m.ProdutosFichaTecnica })));
+const ProdutosTabelaPreco = lazy(() => import('./produtos/ProdutosTabelaPreco').then(m => ({ default: m.ProdutosTabelaPreco })));
+const ProdutosEtiqueta = lazy(() => import('./produtos/ProdutosEtiqueta').then(m => ({ default: m.ProdutosEtiqueta })));
+const NotificacoesAceites = lazy(() => import('./notificacoes/NotificacoesAceites').then(m => ({ default: m.NotificacoesAceites })));
+const MapeamentoClientes = lazy(() => import('./mapeamento/MapeamentoClientes').then(m => ({ default: m.MapeamentoClientes })));
+const AplicativoRoca = lazy(() => import('./aplicativo/AplicativoRoca').then(m => ({ default: m.AplicativoRoca })));
+const MetasVendas = lazy(() => import('./pedidos/MetasVendas').then(m => ({ default: m.MetasVendas })));
+const FinanceiroAReceber = lazy(() => import('./financeiro/FinanceiroAReceber').then(m => ({ default: m.FinanceiroAReceber })));
+const FinanceiroAPagar = lazy(() => import('./financeiro/FinanceiroAPagar').then(m => ({ default: m.FinanceiroAPagar })));
+const FinanceiroLancarDespesas = lazy(() => import('./financeiro/FinanceiroLancarDespesas').then(m => ({ default: m.FinanceiroLancarDespesas })));
+const FinanceiroNotasSaida = lazy(() => import('./financeiro/FinanceiroNotasSaida').then(m => ({ default: m.FinanceiroNotasSaida })));
+const FinanceiroNotasEntrada = lazy(() => import('./financeiro/FinanceiroNotasEntrada').then(m => ({ default: m.FinanceiroNotasEntrada })));
+const FinanceiroLancarReceita = lazy(() => import('./financeiro/FinanceiroLancarReceita').then(m => ({ default: m.FinanceiroLancarReceita })));
+const FinanceiroCaixaInvestimento = lazy(() => import('./financeiro/FinanceiroCaixaInvestimento').then(m => ({ default: m.FinanceiroCaixaInvestimento })));
+const VisaoGeralDashboard = lazy(() => import('./visao_geral/VisaoGeralDashboard').then(m => ({ default: m.VisaoGeralDashboard })));
+const PortalControleSitio = lazy(() => import('./portais/PortalControleSitio').then(m => ({ default: m.PortalControleSitio })));
+const UsuariosAcessos = lazy(() => import('./cadastros/UsuariosAcessos').then(m => ({ default: m.UsuariosAcessos })));
 
 type AdminDashboardProps = {
   onLogout: () => void;
@@ -511,6 +513,7 @@ export function AdminDashboard({ onLogout, initialPageId, onAbrirPortal }: Admin
       <main className="relative flex-1 min-h-0 flex flex-col w-full overflow-hidden">
         <DentroDoShell.Provider value={true}>
           <div className="w-full h-full flex-1 flex flex-col overflow-hidden">
+            <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[13px] text-cinza" role="status">Abrindo…</div>}>
             {activePage.id === 'visao_geral' ? (
               <VisaoGeralDashboard onNavigate={handleNavigateUniversal} />
             ) : activePage.id === 'calculo_na_roca' ? (
@@ -586,6 +589,7 @@ export function AdminDashboard({ onLogout, initialPageId, onAbrirPortal }: Admin
             ) : (
               <div className="flex-1 flex items-center justify-center text-[13px] text-cinza">Tela não disponível.</div>
             )}
+            </Suspense>
           </div>
         </DentroDoShell.Provider>
       </main>

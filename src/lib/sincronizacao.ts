@@ -32,6 +32,8 @@ let timerEnvio: number | null = null;
 let timerBusca: number | null = null;
 let enviando = false;
 let buscando = false;
+let ultimaBusca = 0; // quando terminou a última busca (ms)
+const INTERVALO_MIN_FOCO_MS = 30_000; // voltar para a janela só busca de novo se passou esse tempo
 
 const CHAVES_DO_SISTEMA = new Set(Object.keys(TABELAS_DO_SISTEMA));
 
@@ -241,27 +243,29 @@ async function buscarChave(chave: string): Promise<boolean> {
     const linha = mudados.find((r: any) => r.id === 'unico');
     if (linha && JSON.stringify(linha.dados) !== JSON.stringify(locais[0]?.dados)) {
       gravarDados(chave, linha.dados);
-      avisarTelas();
       return true;
     }
     return false;
   }
 
-  // 3. Junta: remove o que foi excluído no banco (só o que já estava no retrato), aplica o que mudou
+  // 3. Junta: remove o que foi excluído no banco (só o que já estava no retrato), aplica o que mudou.
+  // Só os registros que vieram do banco são comparados (antes a lista inteira era convertida em texto a cada busca).
   const retrato = info.ids || {};
   const mudadosPorId = new Map<string, any>(mudados.map((r: any) => [String(r.id), r.dados]));
-  let lista = locais.filter(r => idsRemotos.has(r.id) || !(r.id in retrato)).map(r =>
-    mudadosPorId.has(r.id) ? { id: r.id, dados: mudadosPorId.get(r.id) } : r
-  );
+  const mantidos = locais.filter(r => idsRemotos.has(r.id) || !(r.id in retrato));
+  let alterouAlgum = false;
+  let lista = mantidos.map(r => {
+    if (!mudadosPorId.has(r.id)) return r;
+    const dados = mudadosPorId.get(r.id);
+    if (!alterouAlgum && JSON.stringify(dados) !== JSON.stringify(r.dados)) alterouAlgum = true;
+    return { id: r.id, dados };
+  });
   const locaisPorId = new Set(lista.map(r => r.id));
   const novos = [...mudadosPorId.entries()].filter(([id]) => !locaisPorId.has(id)).map(([id, dados]) => ({ id, dados }));
   lista = [...novos, ...lista];
 
-  const mudou = JSON.stringify(lista.map(r => r.dados)) !== JSON.stringify(locais.map(r => r.dados));
-  if (mudou) {
-    gravarDados(chave, lista.map(r => r.dados));
-    avisarTelas();
-  }
+  const mudou = alterouAlgum || novos.length > 0 || mantidos.length !== locais.length;
+  if (mudou) gravarDados(chave, lista.map(r => r.dados));
 
   // 4. Atualiza o retrato e a data da última busca
   const m = lerMeta();
@@ -270,7 +274,12 @@ async function buscarChave(chave: string): Promise<boolean> {
   if (soLocal && !m.pend.includes(chave)) m.pend.push(chave);
   m.chaves[chave] = {
     ultima: inicio,
-    ids: Object.fromEntries(lista.filter(r => idsRemotos.has(r.id)).map(r => [r.id, hash(JSON.stringify(r.dados))])),
+    // Registro que não veio do banco agora mantém a assinatura anterior (não reconverte tudo em texto)
+    ids: Object.fromEntries(
+      lista
+        .filter(r => idsRemotos.has(r.id))
+        .map(r => [r.id, !mudadosPorId.has(r.id) && retrato[r.id] ? retrato[r.id] : hash(JSON.stringify(r.dados))])
+    ),
   };
   gravarMeta(m);
   return mudou;
@@ -294,10 +303,24 @@ async function buscarTudoDoBanco(): Promise<void> {
       }
     };
     await Promise.all(Array.from({ length: BUSCAS_SIMULTANEAS }, trabalhador));
+    // As telas recarregam uma vez só, no fim (antes recarregavam a cada tabela que mudava)
     if (mudou) avisarTelas();
   } finally {
     buscando = false;
+    ultimaBusca = Date.now();
   }
+}
+
+/** Voltou para a janela: busca só se a última busca já tem um tempo (trocar de janela no computador não dispara tudo de novo). */
+function buscarAoVoltar(): void {
+  if (Date.now() - ultimaBusca < INTERVALO_MIN_FOCO_MS) return;
+  buscarTudoDoBanco();
+}
+
+/** Busca do relógio: aba escondida não busca (busca ao voltar). */
+function buscarNoIntervalo(): void {
+  if (typeof document !== 'undefined' && document.hidden) return;
+  buscarTudoDoBanco();
 }
 
 // ---------- ligação ----------
@@ -326,8 +349,8 @@ export async function iniciarSincronizacaoBanco(usuarioId?: string): Promise<voi
   if (usuarioId) garantirCacheDoUsuario(usuarioId);
   instalarAcompanhamento();
   ligada = true;
-  window.addEventListener('focus', buscarTudoDoBanco);
-  timerBusca = window.setInterval(buscarTudoDoBanco, INTERVALO_BUSCA_MS);
+  window.addEventListener('focus', buscarAoVoltar);
+  timerBusca = window.setInterval(buscarNoIntervalo, INTERVALO_BUSCA_MS);
   const primeira = (async () => {
     await enviarPendentes();
     await buscarTudoDoBanco();
@@ -339,7 +362,7 @@ export async function iniciarSincronizacaoBanco(usuarioId?: string): Promise<voi
 /** Desliga a sincronização (ao sair). Mantém a cópia do navegador, para a próxima entrada ser rápida. */
 export function pararSincronizacaoBanco(): void {
   ligada = false;
-  window.removeEventListener('focus', buscarTudoDoBanco);
+  window.removeEventListener('focus', buscarAoVoltar);
   if (timerBusca !== null) window.clearInterval(timerBusca);
   timerBusca = null;
   if (timerEnvio !== null) window.clearTimeout(timerEnvio);

@@ -243,6 +243,7 @@ export function CadastroRCA({ onNavigateToCliente }: CadastroRCAProps = {}) {
         (rca.nome_fantasia && rca.nome_fantasia.toLowerCase().includes(busca.toLowerCase())) ||
         rca.codigo_rca.toLowerCase().includes(busca.toLowerCase()) ||
         rca.cpf_cnpj.includes(busca) ||
+        (rca.cnpj_empresa || '').includes(busca) ||
         rca.regiao_atuacao.toLowerCase().includes(busca.toLowerCase()) ||
         rca.endereco.municipio.toLowerCase().includes(busca.toLowerCase());
       
@@ -519,6 +520,9 @@ export function CadastroRCA({ onNavigateToCliente }: CadastroRCAProps = {}) {
         nome_fantasia: formData.nome_fantasia || '',
         cpf_cnpj: formData.cpf_cnpj || '',
         rg_ie: formData.rg_ie || '',
+        cnpj_empresa: formData.cnpj_empresa || '',
+        razao_social_empresa: formData.razao_social_empresa || '',
+        cpf_responsavel: formData.cpf_responsavel || '',
         telefone: formData.telefone || '',
         whatsapp: formData.whatsapp || '',
         email: formData.email || '',
@@ -958,6 +962,47 @@ export function CadastroRCA({ onNavigateToCliente }: CadastroRCAProps = {}) {
                         placeholder="Ex: 908.123.456-78"
                       />
                     </div>
+
+                    {formData.tipo_pessoa === 'PJ' ? (
+                      <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="text-xs font-bold text-tinta-2 block mb-1">CPF do responsável</label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={formData.cpf_responsavel || ''}
+                            onChange={(e) => setFormData({ ...formData, cpf_responsavel: mascaraCpfCnpj(e.target.value) })}
+                            className="w-full bg-papel border border-linha-forte rounded-md px-3 py-2 text-xs tabular-nums text-tinta focus:outline-none focus:ring-2 focus:ring-eno-600"
+                            placeholder="000.000.000-00"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-md border border-dashed border-linha-forte bg-papel-2/60 p-3">
+                        <p className="sm:col-span-3 text-[11px] text-cinza -mb-2">Se o representante tem empresa de representação (emite nota da comissão), preencha o CNPJ dela.</p>
+                        <div>
+                          <label className="text-xs font-bold text-tinta-2 block mb-1">CNPJ da empresa</label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={formData.cnpj_empresa || ''}
+                            onChange={(e) => setFormData({ ...formData, cnpj_empresa: mascaraCpfCnpj(e.target.value) })}
+                            className="w-full bg-papel border border-linha-forte rounded-md px-3 py-2 text-xs tabular-nums text-tinta focus:outline-none focus:ring-2 focus:ring-eno-600"
+                            placeholder="00.000.000/0001-00"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="text-xs font-bold text-tinta-2 block mb-1">Razão social da empresa</label>
+                          <input
+                            type="text"
+                            value={formData.razao_social_empresa || ''}
+                            onChange={(e) => setFormData({ ...formData, razao_social_empresa: e.target.value })}
+                            className="w-full bg-papel border border-linha-forte rounded-md px-3 py-2 text-xs tabular-nums text-tinta focus:outline-none focus:ring-2 focus:ring-eno-600"
+                            placeholder="Opcional"
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     <div>
                       <label className="text-xs font-bold text-tinta-2 block mb-1">Data de Início / Contrato</label>
@@ -1669,6 +1714,16 @@ export function CadastroRCA({ onNavigateToCliente }: CadastroRCAProps = {}) {
                       <span className="tabular-nums bg-papel-2 px-2 py-0.5 rounded border border-linha">
                         {selectedRca.tipo_pessoa === 'PJ' ? 'CNPJ' : 'CPF'}: {selectedRca.cpf_cnpj}
                       </span>
+                      {selectedRca.tipo_pessoa !== 'PJ' && selectedRca.cnpj_empresa && (
+                        <span className="tabular-nums bg-papel-2 px-2 py-0.5 rounded border border-linha">
+                          CNPJ: {selectedRca.cnpj_empresa}{selectedRca.razao_social_empresa ? ` · ${selectedRca.razao_social_empresa}` : ''}
+                        </span>
+                      )}
+                      {selectedRca.tipo_pessoa === 'PJ' && selectedRca.cpf_responsavel && (
+                        <span className="tabular-nums bg-papel-2 px-2 py-0.5 rounded border border-linha">
+                          CPF do responsável: {selectedRca.cpf_responsavel}
+                        </span>
+                      )}
                       <span className="flex items-center gap-1">
                         <Phone className="w-3.5 h-3.5 text-cinza" />
                         {selectedRca.whatsapp || selectedRca.telefone}

@@ -169,6 +169,11 @@ export interface RCA {
   nome_fantasia?: string;
   cpf_cnpj: string;
   rg_ie?: string;
+  /** Pessoa física com empresa de representação: CNPJ e razão social da empresa (nota da comissão) */
+  cnpj_empresa?: string;
+  razao_social_empresa?: string;
+  /** Pessoa jurídica: CPF do responsável pela representação */
+  cpf_responsavel?: string;
   telefone: string;
   whatsapp?: string;
   email: string;

@@ -1,19 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { LoginModal, DestinoAcesso } from './components/LoginModal';
-import { AdminDashboard } from './components/AdminDashboard';
-import { PortalAgricultor } from './components/portais/PortalAgricultor';
-import { PortalRCA } from './components/portais/PortalRCA';
-import { PortalCliente } from './components/portais/PortalCliente';
-import { PortalConvidadoExclusivo } from './components/portfolio/PortalConvidadoExclusivo';
-import { PortalControleSitio } from './components/portais/PortalControleSitio';
-import { PortalProducao } from './components/producao/PortalProducao';
 import { LandingPage } from './components/home/LandingPage';
-import { PaginaPropósito } from './components/pages/PaginaPropósito';
-import { PaginaNegocios } from './components/pages/PaginaNegocios';
-import { PaginaFornecedores } from './components/pages/PaginaFornecedores';
-import { PaginaTrabalhe } from './components/pages/PaginaTrabalhe';
-import { PaginaSustentabilidade } from './components/pages/PaginaSustentabilidade';
-import { PaginaContato } from './components/pages/PaginaContato';
 import { executarLimpezaInicialSeNecessario } from './data/sistemaReset';
 import {
   carregarCadastrosProvisorios,
@@ -31,6 +18,21 @@ import {
   nuvemCarregando,
 } from './lib/auth';
 import { MODO_NUVEM } from './lib/supabase';
+
+// Cada tela é baixada só quando é aberta (o sistema abre mais rápido)
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const PortalAgricultor = lazy(() => import('./components/portais/PortalAgricultor').then(m => ({ default: m.PortalAgricultor })));
+const PortalRCA = lazy(() => import('./components/portais/PortalRCA').then(m => ({ default: m.PortalRCA })));
+const PortalCliente = lazy(() => import('./components/portais/PortalCliente').then(m => ({ default: m.PortalCliente })));
+const PortalConvidadoExclusivo = lazy(() => import('./components/portfolio/PortalConvidadoExclusivo').then(m => ({ default: m.PortalConvidadoExclusivo })));
+const PortalControleSitio = lazy(() => import('./components/portais/PortalControleSitio').then(m => ({ default: m.PortalControleSitio })));
+const PortalProducao = lazy(() => import('./components/producao/PortalProducao').then(m => ({ default: m.PortalProducao })));
+const PaginaPropósito = lazy(() => import('./components/pages/PaginaPropósito').then(m => ({ default: m.PaginaPropósito })));
+const PaginaNegocios = lazy(() => import('./components/pages/PaginaNegocios').then(m => ({ default: m.PaginaNegocios })));
+const PaginaFornecedores = lazy(() => import('./components/pages/PaginaFornecedores').then(m => ({ default: m.PaginaFornecedores })));
+const PaginaTrabalhe = lazy(() => import('./components/pages/PaginaTrabalhe').then(m => ({ default: m.PaginaTrabalhe })));
+const PaginaSustentabilidade = lazy(() => import('./components/pages/PaginaSustentabilidade').then(m => ({ default: m.PaginaSustentabilidade })));
+const PaginaContato = lazy(() => import('./components/pages/PaginaContato').then(m => ({ default: m.PaginaContato })));
 
 export type PaginaInstitucional = 'PROPOSITO' | 'NEGOCIOS' | 'FORNECEDORES' | 'TRABALHE' | 'SUSTENTABILIDADE' | 'CONTATO';
 
@@ -174,6 +176,13 @@ export default function App() {
 
   return (
     <>
+      <Suspense
+        fallback={
+          <div className="min-h-dvh flex items-center justify-center bg-[linear-gradient(160deg,#042013_0%,#0b3d24_100%)] text-white/80 text-sm" role="status">
+            Abrindo…
+          </div>
+        }
+      >
       {telaAtiva === 'PROPOSITO' && (
         <PaginaPropósito onVoltar={handleVoltarHome} onNavigatePortal={abrirLogin} onNavigate={setTelaAtiva} />
       )}
@@ -285,6 +294,7 @@ export default function App() {
           onNavigateDirect={handleNavigateDirect}
         />
       )}
+      </Suspense>
 
       {/* Modal de Autenticação (Globalmente Disponível em Todas as Páginas) */}
       <LoginModal

@@ -47,8 +47,10 @@ import {
   obterProdutosVendaDisponiveis,
   obterClientesDisponiveis,
   pesoDoItemKg,
+  pacotesDoItem,
   descontoUnitario
 } from '../../data/pedidosVendaData';
+import { CustoProducaoPedido, ItemCustoProducao } from './CustoProducaoPedido';
 import {
   carregarTabelasPreco,
   TabelaPreco,
@@ -106,9 +108,7 @@ import { PedidosNavTabs } from './PedidosNavTabs';
 import { CabecalhoPagina, BotaoPrimario, BotaoSecundario } from '../ui/CabecalhoPagina';
 import { BarraFiltros, Segmentado, CampoBusca, SeletorFiltro } from '../ui/BarraFiltros';
 import { TabelaDados, Th, Td, tabela } from '../ui/TabelaDados';
-import { StatusChip } from '../ui/StatusChip';
 import { EstadoVazio } from '../ui/EstadoVazio';
-import { TOM_ETAPA_VENDA } from './etapaVenda';
 
 interface Props {
   onNavigate?: (tabId: string) => void;
@@ -152,6 +152,29 @@ const COR_ETAPA: Record<PedidoVenda['etapa'], string> = {
   ENTREGUE: 'bg-slate-200 text-slate-800 border-slate-300',
 };
 
+// Faixa lateral e fundo da linha por situação (cada etapa com uma cor)
+const FAIXA_ETAPA: Record<PedidoVenda['etapa'], string> = {
+  ORCAMENTO: 'border-l-amber-400',
+  EM_PRODUCAO: 'border-l-sky-500',
+  A_FATURAR: 'border-l-violet-500',
+  FATURADO: 'border-l-emerald-600',
+  ENTREGUE: 'border-l-slate-400',
+};
+const FUNDO_ETAPA: Record<PedidoVenda['etapa'], string> = {
+  ORCAMENTO: '',
+  EM_PRODUCAO: 'bg-sky-50/70',
+  A_FATURAR: 'bg-violet-50/70',
+  FATURADO: 'bg-emerald-50/70',
+  ENTREGUE: 'bg-slate-100/70',
+};
+function ChipEtapa({ etapa, className = '' }: { etapa: PedidoVenda['etapa']; className?: string }) {
+  return (
+    <span className={`inline-flex items-center rounded-[4px] border px-2 py-[3px] text-[11px] font-bold leading-tight whitespace-nowrap ${COR_ETAPA[etapa]} ${className}`}>
+      {ROTULO_ETAPA[etapa]}
+    </span>
+  );
+}
+
 /** Origem efetiva: pedidos antigos do admin sem RCA foram gravados como 'RCA' por engano. */
 const origemEfetiva = (p: PedidoVenda): string =>
   p.origem === 'RCA' && !p.rca_id ? 'Venda Direta' : (p.origem || 'Venda Direta');
@@ -172,12 +195,13 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
     if (abrirNovoSinal) abrirNovoRef.current();
   }, [abrirNovoSinal]);
   // Cliente abre no histórico completo; RCA abre nos que aguardam aprovação
-  const [filtroEtapa, setFiltroEtapa] = useState<FiltroEtapaRca>(modoCliente ? 'TODAS' : 'ORCAMENTO');
+  // Admin abre em "Todos" (cada situação com sua cor)
+  const [filtroEtapa, setFiltroEtapa] = useState<FiltroEtapaRca>(modoCliente || !modoRca ? 'TODAS' : 'ORCAMENTO');
   // Pedido do RCA só pode ser alterado/excluído enquanto aguarda aprovação (etapa ORCAMENTO) e se for dele
   // Cliente: só os pedidos dele que ainda aguardam aprovação
+  // Admin: só altera/aprova/exclui o que ainda está em vendas; o resto é acompanhado nas outras etapas
   const podeAlterar = (p: PedidoVenda) =>
-    !modoPortal ||
-    (p.etapa === 'ORCAMENTO' && (modoCliente ? p.cliente_id === clienteFixoId : p.rca_id === rcaFixoId));
+    p.etapa === 'ORCAMENTO' && (!modoPortal || (modoCliente ? p.cliente_id === clienteFixoId : p.rca_id === rcaFixoId));
   const [pedidos, setPedidos] = useState<PedidoVenda[]>([]);
   const [busca, setBusca] = useState('');
   const [filtroOrigem, setFiltroOrigem] = useState<string>('TODAS');
@@ -271,14 +295,14 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
   // Carregar pedidos, produtos e clientes
   const recarregar = () => {
     const todos = carregarPedidosVenda();
-    // Admin: só a etapa de vendas (ORCAMENTO). RCA: todos os pedidos dele, em qualquer etapa.
+    // Admin: todos os pedidos, em qualquer etapa (cor por situação). RCA: todos os dele.
     // Cliente: todos os pedidos dele, em qualquer etapa (nunca de outro cliente)
     setPedidos(
       modoCliente
         ? todos.filter(p => p.cliente_id === clienteFixoId)
         : modoRca
         ? todos.filter(p => p.rca_id === rcaFixoId)
-        : todos.filter(p => p.etapa === 'ORCAMENTO')
+        : todos
     );
     const prods = obterProdutosVendaDisponiveis();
     const clis = clientesDoEscopo();
@@ -357,6 +381,21 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
     });
     return res;
   }, [itensForm, modoLancamentoForm, produtosDisponiveis]);
+
+  // Custo de produção (só administrador): itens do formulário em pacotes
+  const custoItensForm = useMemo<ItemCustoProducao[]>(() => itensForm.filter(it => it.produtoId).map(it => {
+    const prod = produtosDisponiveis.find(p => p.id === it.produtoId);
+    const pacotes = modoItem(it) === 'FARDO' ? (Number(it.quantidade) || 0) * fatorItem(it.unidadesPorFardo || prod?.unidades_por_fardo) : Number(it.quantidade) || 0;
+    return { produto_id: it.produtoId, produto_nome: prod?.nome, pacotes, peso_unitario_kg: prod?.peso_unitario_kg };
+  }), [itensForm, produtosDisponiveis]);
+  const valorForm = useMemo(() => itensForm.reduce((acc, it) => acc + (Number(it.quantidade) || 0) * ((Number(it.precoUnitario) || 0) - descontoUnitario(Number(it.precoUnitario) || 0, it.descontoTipo, it.descontoInformado)), 0), [itensForm]);
+  const custoItensDetalhe = useMemo<ItemCustoProducao[]>(() => (modalDetalhes?.itens || []).map(it => ({
+    produto_id: it.produto_id,
+    produto_nome: it.produto_nome,
+    pacotes: pacotesDoItem(it),
+    produzidos: pacotesDoItem(it, Number(it.quantidade_produzida) || 0),
+    peso_unitario_kg: it.peso_unitario_kg
+  })), [modalDetalhes]);
 
   // Abrir formulário de nova venda sempre limpo
   const abrirNovaVenda = () => {
@@ -725,8 +764,8 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
     return c;
   }, [pedidos]);
   const pedidosNaEtapa = useMemo(
-    () => (modoPortal && filtroEtapa !== 'TODAS' ? pedidos.filter(p => p.etapa === filtroEtapa) : pedidos),
-    [pedidos, modoPortal, filtroEtapa]
+    () => (filtroEtapa !== 'TODAS' ? pedidos.filter(p => p.etapa === filtroEtapa) : pedidos),
+    [pedidos, filtroEtapa]
   );
 
   // Métricas
@@ -1067,13 +1106,13 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
 
   const semNenhuma = pedidosNaEtapa.length === 0 && !filtrosAtivos;
   const resumoCabecalho = semNenhuma && !modoPortal ? (
-    <span>Nenhuma venda em negociação</span>
+    <span>{pedidos.length === 0 ? 'Nenhuma venda ainda' : 'Nenhum pedido nesta situação'}</span>
   ) : modoCliente ? (
     <span>{metricas.total} {filtroEtapa === 'TODAS' ? (metricas.total === 1 ? 'pedido no histórico' : 'pedidos no histórico') : 'nesta situação'}</span>
   ) : (
     <>
       <span className="font-semibold text-tinta-2">
-        {metricas.total} {modoPortal ? (filtroEtapa === 'ORCAMENTO' ? 'aguardando aprovação' : 'nesta situação') : metricas.total === 1 ? 'venda em negociação' : 'vendas em negociação'}
+        {metricas.total} {filtroEtapa === 'ORCAMENTO' ? 'aguardando aprovação' : filtroEtapa === 'TODAS' ? (metricas.total === 1 ? 'pedido' : 'pedidos') : 'nesta situação'}
       </span>
       <span> · {moedaBR(metricas.valorTotal)}</span>
       {metricas.volumeTotalKg > 0 && <span> · {textoPeso(metricas.volumeTotalKg)}</span>}
@@ -1140,20 +1179,20 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                 : 'Pedidos enviados ficam aguardando a aprovação da fábrica. Depois de aprovados, só leitura.'}
             </p>
           )}
-          {/* Portal: situação dos pedidos */}
-          {modoPortal && (
+          {/* Situação dos pedidos (admin e portal) */}
+          {(
             <Segmentado<FiltroEtapaRca>
               className="mt-3 w-full sm:w-fit"
               rotuloAria="Situação dos pedidos"
               valor={filtroEtapa}
               onChange={setFiltroEtapa}
               opcoes={([
-                ['ORCAMENTO', 'Aguardando aprovação'],
+                ['TODAS', 'Todos'],
+                ['ORCAMENTO', modoPortal ? 'Aguardando aprovação' : 'Em vendas'],
                 ['EM_PRODUCAO', 'Em produção'],
                 ['A_FATURAR', 'A faturar'],
                 ['FATURADO', 'Faturados'],
                 ['ENTREGUE', 'Entregues'],
-                ['TODAS', 'Todos'],
               ] as [FiltroEtapaRca, string][]).map(([v, r]) => ({ valor: v, rotulo: r, contagem: contagemEtapas[v] || 0 }))}
             />
           )}
@@ -1210,7 +1249,7 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                 {pedidosFiltrados.map(item => {
                   const editavel = podeAlterar(item);
                   return (
-                    <li key={item.id} className="px-3.5 py-3 border-b border-linha last:border-b-0">
+                    <li key={item.id} className={`px-3.5 py-3 border-b border-linha last:border-b-0 border-l-4 ${FAIXA_ETAPA[item.etapa]} ${FUNDO_ETAPA[item.etapa]}`}>
                       <button type="button" onClick={() => abrirVisualizacao(item)} className="w-full text-left">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -1226,9 +1265,7 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                               </>
                             )}
                           </div>
-                          {modoPortal && (
-                            <StatusChip tom={TOM_ETAPA_VENDA[item.etapa] || 'neutro'} className="shrink-0">{ROTULO_ETAPA[item.etapa]}</StatusChip>
-                          )}
+                          <ChipEtapa etapa={item.etapa} className="shrink-0" />
                         </div>
                         <div className="flex items-end justify-between mt-2">
                           <span className="text-[11.5px] text-cinza tabular-nums">{formatarDataBR(item.data_emissao)} · {item.prazo_pagamento}</span>
@@ -1236,7 +1273,7 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                         </div>
                       </button>
                       <div className="flex gap-2 mt-2.5">
-                        {!modoPortal && (
+                        {!modoPortal && item.etapa === 'ORCAMENTO' && (
                           <button
                             type="button"
                             onClick={() => handleAprovarParaProducao(item.id, item.numero_pedido)}
@@ -1283,7 +1320,8 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                   <tr>
                     <Th>Venda</Th>
                     {!modoCliente && <Th>Cliente</Th>}
-                    <Th>{modoPortal ? 'Situação' : 'RCA'}</Th>
+                    <Th>Situação</Th>
+                    {!modoPortal && <Th>RCA</Th>}
                     <Th>Itens</Th>
                     <Th numero>Valor</Th>
                     <Th className="text-right">Ações</Th>
@@ -1297,10 +1335,10 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                       <tr
                         key={item.id}
                         onClick={() => abrirVisualizacao(item)}
-                        className={`${tabela.tr} cursor-pointer group`}
+                        className={`${tabela.tr} ${FUNDO_ETAPA[item.etapa]} cursor-pointer group`}
                         title="Clique para abrir o documento"
                       >
-                        <Td>
+                        <Td className={`border-l-4 ${FAIXA_ETAPA[item.etapa]}`}>
                           <div className="font-semibold text-tinta tabular-nums whitespace-nowrap group-hover:text-eno-700">{item.numero_pedido}</div>
                           <div className="text-[11.5px] text-cinza whitespace-nowrap">
                             {ROTULO_SUBTIPO[subtipoDe(item)] || subtipoDe(item)}
@@ -1319,12 +1357,13 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                           </Td>
                         )}
                         <Td className="whitespace-nowrap">
-                          {modoPortal ? (
-                            <StatusChip tom={TOM_ETAPA_VENDA[item.etapa] || 'neutro'}>{ROTULO_ETAPA[item.etapa]}</StatusChip>
-                          ) : (
-                            item.rca_nome || <span className="text-cinza-claro">Sem RCA</span>
-                          )}
+                          <ChipEtapa etapa={item.etapa} />
                         </Td>
+                        {!modoPortal && (
+                          <Td className="whitespace-nowrap">
+                            {item.rca_nome || <span className="text-cinza-claro">Sem RCA</span>}
+                          </Td>
+                        )}
                         <Td className="max-w-[240px]">
                           <div className="truncate" title={itensResumo}>{itensResumo}</div>
                           <div className="text-[11.5px] text-cinza tabular-nums">{textoPeso(item.peso_total_kg)}</div>
@@ -1335,7 +1374,7 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                         </Td>
                         <Td className="text-right">
                           <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
-                            {!modoPortal && (
+                            {!modoPortal && item.etapa === 'ORCAMENTO' && (
                               <button
                                 type="button"
                                 onClick={() => handleAprovarParaProducao(item.id, item.numero_pedido)}
@@ -1979,6 +2018,9 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
                       <span className="w-full text-[10px] text-st-producao">Vira conta a pagar ao RCA quando o pedido for faturado (base = valor faturado).</span>
                     </div>
                   )}
+                  {!modoPortal && custoItensForm.length > 0 && (
+                    <CustoProducaoPedido itens={custoItensForm} valorPedido={valorForm} />
+                  )}
                   <div className="p-3 bg-eno-900 text-cinza-claro rounded-md flex flex-wrap items-center justify-between gap-2 text-xs border border-eno-800">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-bold text-white uppercase text-[10px] tracking-wider">Status do Pedido:</span>
@@ -2178,6 +2220,13 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
               </div>
 
             </div>
+
+            {/* Custo de produção pela receita: só o administrador vê; fica fora do PDF/PNG */}
+            {!modoPortal && (
+              <div className="bg-eno-900 px-4 sm:px-5 py-2.5 border-b border-eno-800 shrink-0 max-h-[45vh] overflow-y-auto">
+                <CustoProducaoPedido itens={custoItensDetalhe} valorPedido={Number(modalDetalhes.valor_total) || 0} tema="escuro" />
+              </div>
+            )}
 
             {/* 3. PRÉVIA A4: é o próprio PDF que será baixado */}
             <div className="flex-1 min-h-0 bg-eno-800/80 p-2 sm:p-4 flex">
@@ -2447,7 +2496,7 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
               </div>
 
               {/* Botão de Enviar Direto para Em Produção (só admin, só etapa de vendas) */}
-              {modoPortal ? (
+              {modoPortal || modalDetalhes.etapa !== 'ORCAMENTO' ? (
                 <span className={`px-3 py-1.5 rounded-md text-xs font-bold border text-center ${COR_ETAPA[modalDetalhes.etapa]}`}>
                   {ROTULO_ETAPA[modalDetalhes.etapa]}
                 </span>
