@@ -13,6 +13,8 @@ export interface MarcadorMapa {
   numero?: number;
   destacado?: boolean;
   titulo?: string;
+  /** Cor da borda do pino (ex.: situação). Sem ela: verde, ou dourado quando destacado. */
+  cor?: string;
 }
 
 interface Props {
@@ -77,17 +79,20 @@ export function MapaLeaflet({ marcadores, trajeto, onClickMarcador, onClickMapa,
     if (!mapa || !camada) return;
     camada.clearLayers();
     marcadores.forEach(m => {
-      const cor = m.destacado ? '#c9a24a' : '#1f6b47';
+      const cor = m.cor || (m.destacado ? '#c9a24a' : '#1f6b47');
+      // Pino destacado fica maior e com anel escuro (mesmo quando tem cor própria)
+      const lado = m.destacado && m.cor ? 52 : 40;
+      const anel = m.destacado && m.cor ? ',0 0 0 4px rgba(4,32,19,.45)' : '';
       const img = m.imagem || '/favicon-192.png';
       const selo = m.numero
         ? `<span style="position:absolute;top:-6px;right:-6px;background:#1f6b47;color:#fff;font:700 11px/1 sans-serif;border-radius:999px;padding:4px 6px;border:2px solid #fff">${m.numero}</span>`
         : '';
-      const html = `<div style="position:relative;width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid ${cor};box-shadow:0 2px 6px rgba(0,0,0,.35);overflow:visible">
+      const html = `<div style="position:relative;width:${lado}px;height:${lado}px;border-radius:50%;background:#fff;border:3px solid ${cor};box-shadow:0 2px 6px rgba(0,0,0,.35)${anel};overflow:visible">
         <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center">
           <img src="${escapar(img)}" alt="" style="width:100%;height:100%;object-fit:cover" />
         </div>${selo}</div>`;
-      const icone = L.divIcon({ className: 'eno-marcador', html, iconSize: [40, 40], iconAnchor: [20, 20] });
-      const pino = L.marker([m.lat, m.lng], { icon: icone, title: m.titulo }).addTo(camada);
+      const icone = L.divIcon({ className: 'eno-marcador', html, iconSize: [lado, lado], iconAnchor: [lado / 2, lado / 2] });
+      const pino = L.marker([m.lat, m.lng], { icon: icone, title: m.titulo, zIndexOffset: m.destacado ? 1000 : 0 }).addTo(camada);
       pino.on('click', () => clickMarcadorRef.current?.(m.id));
     });
     if (trajeto && trajeto.length > 1) {

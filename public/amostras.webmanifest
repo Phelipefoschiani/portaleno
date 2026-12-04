@@ -1,0 +1,17 @@
+{
+  "id": "/amostras/",
+  "name": "Amostras · Grupo ENO",
+  "short_name": "Amostras ENO",
+  "description": "Registro das amostras deixadas nos clientes, com foto e local.",
+  "start_url": "/amostras/",
+  "scope": "/amostras",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#042013",
+  "theme_color": "#042013",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

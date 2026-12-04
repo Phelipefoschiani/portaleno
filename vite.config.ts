@@ -46,6 +46,8 @@ export default defineConfig(() => {
           main: path.resolve(__dirname, 'index.html'),
           roca: path.resolve(__dirname, 'roca.html'),
           producao: path.resolve(__dirname, 'producao.html'),
+          // Formulário de amostras dos representantes (link /amostras, sem login)
+          amostras: path.resolve(__dirname, 'amostras/index.html'),
         },
       },
     },

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Registro de amostra · Grupo ENO</title>
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="/amostras.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#042013" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Amostras ENO" />
+    <meta name="application-name" content="Amostras ENO" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Abre sem internet depois da primeira vez (escopo só do /amostras)
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/amostras-sw.js', { scope: '/amostras' }).catch(function () {});
+        });
+      }
+    </script>
+    <script type="module" src="/src/amostras/main.tsx"></script>
+  </body>
+</html>

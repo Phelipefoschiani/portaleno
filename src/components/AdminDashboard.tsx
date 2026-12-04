@@ -45,6 +45,7 @@ const FinanceiroLancarReceita = lazy(() => import('./financeiro/FinanceiroLancar
 const FinanceiroCaixaInvestimento = lazy(() => import('./financeiro/FinanceiroCaixaInvestimento').then(m => ({ default: m.FinanceiroCaixaInvestimento })));
 const VisaoGeralDashboard = lazy(() => import('./visao_geral/VisaoGeralDashboard').then(m => ({ default: m.VisaoGeralDashboard })));
 const PortalControleSitio = lazy(() => import('./portais/PortalControleSitio').then(m => ({ default: m.PortalControleSitio })));
+const ControleAmostras = lazy(() => import('./amostras/ControleAmostras').then(m => ({ default: m.ControleAmostras })));
 const UsuariosAcessos = lazy(() => import('./cadastros/UsuariosAcessos').then(m => ({ default: m.UsuariosAcessos })));
 
 type AdminDashboardProps = {
@@ -137,6 +138,7 @@ export function AdminDashboard({ onLogout, initialPageId, onAbrirPortal }: Admin
       items: [
         { id: 'pedidos_orcamentos_sugestivo', label: 'Vendas', secao: 'Venda' },
         { id: 'pedidos_metas', label: 'Objetivos', secao: 'Venda' },
+        { id: 'pedidos_amostras', label: 'Controle de amostras', secao: 'Venda' },
         { id: 'pedidos_em_producao', label: 'Em produção', secao: 'Venda' },
         { id: 'pedidos_ordens_producao', label: 'Ordens de produção', secao: 'Venda' },
         { id: 'pedidos_a_faturar', label: 'A faturar', secao: 'Expedição' },
@@ -536,6 +538,8 @@ export function AdminDashboard({ onLogout, initialPageId, onAbrirPortal }: Admin
               <MetasVendas />
             ) : activePage.id === 'cadastro_controle_sitio' ? (
               <PortalControleSitio onVoltar={handleSelectVisaoGeral} />
+            ) : activePage.id === 'pedidos_amostras' ? (
+              <ControleAmostras onNavigate={handleNavigateUniversal} />
             ) : activePage.id === 'pedidos_compra' ? (
               <PedidoCompra />
             ) : activePage.id === 'pedidos_orcamentos_sugestivo' ? (
