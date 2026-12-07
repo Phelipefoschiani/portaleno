@@ -206,6 +206,9 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
   const [busca, setBusca] = useState('');
   const [filtroOrigem, setFiltroOrigem] = useState<string>('TODAS');
   const [filtroSubtipo, setFiltroSubtipo] = useState<'TODOS' | 'Orçamento' | 'Pedido Sugestivo' | 'Pedido'>('TODOS');
+  // Período pela data de emissão: ano ('TODOS' ou 'AAAA') e mês ('TODOS' ou '01'..'12')
+  const [filtroAno, setFiltroAno] = useState<string>('TODOS');
+  const [filtroMes, setFiltroMes] = useState<string>('TODOS');
 
   // Modal Novo / Proposta Comercial
   const [modalNovo, setModalNovo] = useState(false);
@@ -757,15 +760,37 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
     }
   };
 
-  // Portal do RCA: contagem por etapa e recorte pela etapa escolhida
-  const contagemEtapas = useMemo(() => {
-    const c: Record<FiltroEtapaRca, number> = { ORCAMENTO: 0, EM_PRODUCAO: 0, A_FATURAR: 0, FATURADO: 0, ENTREGUE: 0, TODAS: pedidos.length };
-    pedidos.forEach(p => { c[p.etapa] = (c[p.etapa] || 0) + 1; });
-    return c;
+  // Anos que têm pedido (mais o ano atual), do mais novo para o mais antigo
+  const anosDisponiveis = useMemo(() => {
+    const anos = new Set<string>([hojeISO().slice(0, 4)]);
+    pedidos.forEach(p => {
+      const iso = paraISO(p.data_emissao);
+      if (iso) anos.add(iso.slice(0, 4));
+    });
+    return Array.from(anos).sort((a, b) => b.localeCompare(a));
   }, [pedidos]);
+
+  // Recorte pelo período (ano e mês da emissão): vale para as contagens, o resumo e a lista
+  const pedidosNoPeriodo = useMemo(() => {
+    if (filtroAno === 'TODOS' && filtroMes === 'TODOS') return pedidos;
+    return pedidos.filter(p => {
+      const iso = paraISO(p.data_emissao);
+      if (!iso) return false;
+      if (filtroAno !== 'TODOS' && iso.slice(0, 4) !== filtroAno) return false;
+      if (filtroMes !== 'TODOS' && iso.slice(5, 7) !== filtroMes) return false;
+      return true;
+    });
+  }, [pedidos, filtroAno, filtroMes]);
+
+  // Contagem por etapa e recorte pela etapa escolhida (dentro do período)
+  const contagemEtapas = useMemo(() => {
+    const c: Record<FiltroEtapaRca, number> = { ORCAMENTO: 0, EM_PRODUCAO: 0, A_FATURAR: 0, FATURADO: 0, ENTREGUE: 0, TODAS: pedidosNoPeriodo.length };
+    pedidosNoPeriodo.forEach(p => { c[p.etapa] = (c[p.etapa] || 0) + 1; });
+    return c;
+  }, [pedidosNoPeriodo]);
   const pedidosNaEtapa = useMemo(
-    () => (filtroEtapa !== 'TODAS' ? pedidos.filter(p => p.etapa === filtroEtapa) : pedidos),
-    [pedidos, filtroEtapa]
+    () => (filtroEtapa !== 'TODAS' ? pedidosNoPeriodo.filter(p => p.etapa === filtroEtapa) : pedidosNoPeriodo),
+    [pedidosNoPeriodo, filtroEtapa]
   );
 
   // Métricas
@@ -1095,14 +1120,17 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
   const subtipoDe = (item: PedidoVenda) =>
     item.subtipo_venda || (item.origem === 'Sugestão Reposição' ? 'Pedido Sugestivo' : item.tipo === 'PEDIDO_VENDA' ? 'Pedido' : 'Orçamento');
   const ROTULO_SUBTIPO: Record<string, string> = { 'Pedido Sugestivo': 'Pedido sugestivo', Pedido: 'Pedido de venda', 'Orçamento': 'Orçamento' };
-  const filtrosAtivos = busca.trim() !== '' || filtroOrigem !== 'TODAS' || filtroSubtipo !== 'TODOS';
+  const periodoAtivo = filtroAno !== 'TODOS' || filtroMes !== 'TODOS';
+  const filtrosAtivos = busca.trim() !== '' || filtroOrigem !== 'TODAS' || filtroSubtipo !== 'TODOS' || periodoAtivo;
   const limparFiltros = () => {
     setBusca('');
     setFiltroOrigem('TODAS');
     setFiltroSubtipo('TODOS');
+    setFiltroAno('TODOS');
+    setFiltroMes('TODOS');
   };
   const moedaBR = (v: unknown) => formatarMoeda(v);
-  const vazioPorFiltro = filtrosAtivos && pedidosNaEtapa.length > 0;
+  const vazioPorFiltro = filtrosAtivos && (pedidosNaEtapa.length > 0 || (periodoAtivo && pedidos.length > 0));
 
   const semNenhuma = pedidosNaEtapa.length === 0 && !filtrosAtivos;
   const resumoCabecalho = semNenhuma && !modoPortal ? (
@@ -1130,7 +1158,7 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
       }
       texto={
         vazioPorFiltro
-          ? 'Mude o tipo, a origem ou a busca para ver as outras vendas.'
+          ? 'Mude o ano, o mês, o tipo, a origem ou a busca para ver as outras vendas.'
           : modoCliente
           ? 'Clique em "Fazer pedido" para escolher os produtos da sua tabela de preço.'
           : modoPortal
@@ -1215,15 +1243,28 @@ export function PedidosOrcamentosSugestivo({ onNavigate, rcaFixoId, clienteFixoI
           ) : (
             <span className="hidden md:block" />
           )}
-          <div className="flex items-center gap-2 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <CampoBusca
               valor={busca}
               onChange={setBusca}
               placeholder={modoCliente ? 'Buscar nº do pedido' : 'Buscar venda, cliente ou RCA'}
-              className="flex-1 md:flex-none md:w-72"
+              className="w-full md:w-72"
             />
+            {/* Período pela data de emissão */}
+            <SeletorFiltro value={filtroAno} onChange={e => setFiltroAno(e.target.value)} aria-label="Ano da emissão" className="flex-1 md:flex-none">
+              <option value="TODOS">Todos os anos</option>
+              {anosDisponiveis.map(a => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </SeletorFiltro>
+            <SeletorFiltro value={filtroMes} onChange={e => setFiltroMes(e.target.value)} aria-label="Mês da emissão" className="flex-1 md:flex-none">
+              <option value="TODOS">Todos os meses</option>
+              {['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'].map((m, i) => (
+                <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>
+              ))}
+            </SeletorFiltro>
             {!modoPortal && (
-              <SeletorFiltro value={filtroOrigem} onChange={e => setFiltroOrigem(e.target.value)} aria-label="Origem da venda" className="max-w-[46%] md:max-w-none">
+              <SeletorFiltro value={filtroOrigem} onChange={e => setFiltroOrigem(e.target.value)} aria-label="Origem da venda" className="w-full md:w-auto">
                 <option value="TODAS">Todas as origens</option>
                 <option value="RCA">Portal do RCA</option>
                 <option value="Admin">Admin (com RCA)</option>
