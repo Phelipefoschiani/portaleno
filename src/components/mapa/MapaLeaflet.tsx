@@ -115,5 +115,7 @@ export function MapaLeaflet({ marcadores, trajeto, onClickMarcador, onClickMapa,
     }
   }, [marcadores, trajeto]);
 
-  return <div ref={elRef} style={{ height: altura, width: '100%', borderRadius: 8 }} />;
+  // zIndex 0 + isolation: as camadas do mapa (que usam z-index até 1000) ficam presas aqui dentro
+  // e não passam por cima de painéis e janelas abertas na tela.
+  return <div ref={elRef} style={{ height: altura, width: '100%', borderRadius: 8, position: 'relative', zIndex: 0, isolation: 'isolate' }} />;
 }
