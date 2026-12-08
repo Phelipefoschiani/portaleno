@@ -6,7 +6,9 @@ import {
   Amostra,
   BUCKET_AMOSTRAS,
   ConfigAmostras,
+  FUNCAO_SALDO_AMOSTRAS,
   ID_CONFIG_AMOSTRAS,
+  SaldoItemAmostra,
   TABELA_AMOSTRAS,
   RepresentanteAmostra,
 } from '../data/amostrasData';
@@ -123,6 +125,32 @@ export async function carregarConfig(): Promise<{ config: ConfigAmostras; doCelu
     /* usa a guardada */
   }
   return { config: guardada, doCelular: true };
+}
+
+// ---------- saldo do representante (quanto recebeu e quanto já usou) ----------
+
+const CHAVE_SALDO = 'eno_amostra_saldo_v1';
+
+/** Saldo guardado no celular na última vez que teve internet. */
+export function lerSaldoGuardado(rcaId: string): SaldoItemAmostra[] | null {
+  return ler<Record<string, SaldoItemAmostra[]>>(CHAVE_SALDO, {})[rcaId] || null;
+}
+
+/** Busca o saldo no escritório. Null quando não dá (sem internet, ou o controle ainda não foi ligado no banco). */
+export async function carregarSaldo(rcaId: string): Promise<SaldoItemAmostra[] | null> {
+  const db = banco();
+  if (!db || !rcaId || !navigator.onLine) return null;
+  try {
+    const { data, error } = await db.rpc(FUNCAO_SALDO_AMOSTRAS, { p_rca_id: rcaId });
+    if (error || !Array.isArray(data)) return null;
+    const itens: SaldoItemAmostra[] = data
+      .filter((i: any) => i && i.id)
+      .map((i: any) => ({ id: String(i.id), nome: String(i.nome || ''), enviado: Number(i.enviado) || 0, usado: Number(i.usado) || 0 }));
+    gravar(CHAVE_SALDO, { ...ler<Record<string, SaldoItemAmostra[]>>(CHAVE_SALDO, {}), [rcaId]: itens });
+    return itens;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- fotos ----------

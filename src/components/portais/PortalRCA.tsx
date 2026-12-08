@@ -33,6 +33,7 @@ import { TabelaDados, Th, Td, tabela } from '../ui/TabelaDados';
 import { MolduraPortal, SeletorAdminPortal } from './MolduraPortal';
 import { RotasRCA } from './RotasRCA';
 import { MetasResumo } from '../metas/MetasResumo';
+import { SaldoAmostrasRca } from '../amostras/SaldoAmostrasRca';
 
 interface PortalRCAProps {
   onVoltar: () => void;
@@ -270,6 +271,9 @@ export function PortalRCA({ onVoltar, rcaId, permitirSelecaoAdmin = false }: Por
                 onClick={() => setAbaAtiva('pedidos')}
               />
             </FaixaNumeros>
+
+            {/* Amostras: quanto recebeu do escritório e quanto já usou (só aparece se houver) */}
+            <SaldoAmostrasRca rcaId={rca.id} />
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start">
               {/* Carteira (leitura rápida) */}

@@ -40,6 +40,7 @@ import { CabecalhoPagina, BotaoPrimario, BotaoSecundario } from '../ui/Cabecalho
 import { BarraFiltros, CampoBusca, Segmentado, SeletorFiltro } from '../ui/BarraFiltros';
 import { EstadoVazio } from '../ui/EstadoVazio';
 import { MapaLeaflet, MarcadorMapa } from '../mapa/MapaLeaflet';
+import { EstoqueAmostras } from './EstoqueAmostras';
 
 type FiltroStatus = StatusAmostra | 'TODAS';
 type Periodo = '7' | '30' | '90' | 'TUDO';
@@ -93,6 +94,8 @@ export function ControleAmostras(_props: Props) {
   const [selecionadaId, setSelecionadaId] = useState<string | null>(null);
   const [modalItens, setModalItens] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  // Mapa das amostras deixadas, ou o estoque de cada representante (enviado x usado)
+  const [visao, setVisao] = useState<'MAPA' | 'ESTOQUE'>('MAPA');
 
   // ---------- leitura ----------
   const carregar = useCallback(async () => {
@@ -303,8 +306,30 @@ export function ControleAmostras(_props: Props) {
                 </BotaoPrimario>
               </div>
             }
-          />
+          >
+            <Segmentado<'MAPA' | 'ESTOQUE'>
+              className="mt-3 w-full sm:w-fit"
+              rotuloAria="O que ver"
+              valor={visao}
+              onChange={setVisao}
+              opcoes={[
+                { valor: 'MAPA', rotulo: 'Mapa das amostras' },
+                { valor: 'ESTOQUE', rotulo: 'Estoque dos representantes' },
+              ]}
+            />
+          </CabecalhoPagina>
 
+          {visao === 'ESTOQUE' ? (
+            <div className="px-4 sm:px-6 pb-6 pt-4">
+              <EstoqueAmostras
+                amostras={amostras}
+                representantes={representantesAtivos()}
+                itensConfig={config?.itens?.length ? config.itens : itensPadrao()}
+                onAbrirAmostra={setSelecionadaId}
+              />
+            </div>
+          ) : (
+          <>
           {/* Faixa: link do formulário + números do período */}
           <div className="px-4 sm:px-6">
             <div className="relative overflow-hidden rounded-md bg-[radial-gradient(120%_160%_at_100%_0%,#13502f_0%,#042013_60%)] text-white">
@@ -461,6 +486,8 @@ export function ControleAmostras(_props: Props) {
               </div>
             )}
           </div>
+          </>
+          )}
         </div>
       </div>
 

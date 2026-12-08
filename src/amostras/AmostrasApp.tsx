@@ -29,11 +29,15 @@ import {
   mascaraTelefone,
   resumoItens,
   rotuloPeso,
+  SaldoItemAmostra,
 } from '../data/amostrasData';
+import { SaldoAmostrasLista } from '../components/amostras/SaldoAmostrasLista';
 import {
   AmostraLocal,
   apagarRascunho,
   carregarConfig,
+  carregarSaldo,
+  lerSaldoGuardado,
   enviarFila,
   enviarOuGuardar,
   gravarRascunho,
@@ -141,6 +145,25 @@ export function AmostrasApp() {
   const [verEnviadas, setVerEnviadas] = useState(false);
   const inputFotoRef = useRef<HTMLInputElement>(null);
   const vigiaGps = useRef<number | null>(null);
+  // Quanto o representante recebeu de amostra e quanto já usou (vem do escritório)
+  const [saldo, setSaldo] = useState<SaldoItemAmostra[] | null>(null);
+  const [verSaldo, setVerSaldo] = useState(false);
+
+  useEffect(() => {
+    if (!amostra.rca_id) {
+      setSaldo(null);
+      return;
+    }
+    let vivo = true;
+    setSaldo(lerSaldoGuardado(amostra.rca_id));
+    carregarSaldo(amostra.rca_id).then(r => {
+      if (vivo && r) setSaldo(r);
+    });
+    return () => {
+      vivo = false;
+    };
+    // Atualiza ao trocar de representante, ao voltar a internet e depois de cada envio
+  }, [amostra.rca_id, online, tela]);
 
   const set = (parcial: Partial<AmostraLocal>) => setAmostra(a => ({ ...a, ...parcial }));
 
@@ -280,6 +303,11 @@ export function AmostrasApp() {
       return { ...a, itens: nova > 0 ? [...outros, { id: item.id, nome: item.nome, quantidade: nova }] : outros };
     });
   const totalItens = amostra.itens.reduce((s, i) => s + i.quantidade, 0);
+  /** Quanto o representante ainda tem deste item (null quando o escritório não informou). */
+  const saldoDoItem = (id: string): number | null => {
+    const it = saldo?.find(i => i.id === id);
+    return it ? it.enviado - it.usado : null;
+  };
 
   // ---------- envio ----------
   const faltando = (): string | null => {
@@ -467,6 +495,18 @@ export function AmostrasApp() {
                 autoComplete="name"
               />
             )}
+            {saldo && saldo.length > 0 && (
+              <div className="mt-3 rounded-md border border-linha bg-papel-2 p-3">
+                <button type="button" onClick={() => setVerSaldo(v => !v)} className="w-full flex items-center justify-between text-left mb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cinza">Suas amostras</span>
+                  <span className="inline-flex items-center gap-1 text-[12px] font-bold text-eno-700">
+                    {verSaldo ? 'Esconder' : 'Ver por produto'}
+                    <ChevronDown className={`w-4 h-4 transition-transform ${verSaldo ? 'rotate-180' : ''}`} />
+                  </span>
+                </button>
+                <SaldoAmostrasLista itens={saldo} soResumo={!verSaldo} />
+              </div>
+            )}
           </Etapa>
 
           {/* 2. Cliente */}
@@ -504,7 +544,16 @@ export function AmostrasApp() {
                       const q = qtdItem(item.id);
                       return (
                         <li key={item.id} className={`flex items-center gap-3 px-3 py-2.5 ${q > 0 ? 'bg-papel-3/60' : ''}`}>
-                          <span className={`flex-1 text-[14.5px] leading-snug ${q > 0 ? 'font-bold text-tinta' : 'text-tinta-2'}`}>{item.nome}</span>
+                          <span className={`flex-1 text-[14.5px] leading-snug ${q > 0 ? 'font-bold text-tinta' : 'text-tinta-2'}`}>
+                            {item.nome}
+                            {saldoDoItem(item.id) !== null && (
+                              <span className={`block text-[11.5px] font-semibold ${q > (saldoDoItem(item.id) as number) ? 'text-st-aguardando' : 'text-cinza'}`}>
+                                {q > (saldoDoItem(item.id) as number)
+                                  ? `você tem só ${Math.max(0, saldoDoItem(item.id) as number)}`
+                                  : `você tem ${saldoDoItem(item.id)}`}
+                              </span>
+                            )}
+                          </span>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"

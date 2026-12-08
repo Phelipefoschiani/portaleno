@@ -113,3 +113,89 @@ export function resumoItens(a: Pick<Amostra, 'itens' | 'outro_item'>): string {
 /** Nome sem acento e em minúsculas, para comparar. */
 export const normalizarTexto = (s: string) =>
   (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// ---------- estoque de amostras de cada representante ----------
+// Remessa = amostras que o escritório mandou ao representante. Uso = o que ele deixou nos clientes (registros do link).
+
+export const TABELA_REMESSAS_AMOSTRA = 'amostras_remessas';
+/** Função do banco que devolve o saldo de um representante (pode ser chamada pelo link, sem login). */
+export const FUNCAO_SALDO_AMOSTRAS = 'amostras_saldo';
+
+export interface RemessaAmostra {
+  id: string;
+  criado_em: string;
+  /** Dia do envio (AAAA-MM-DD). */
+  data: string;
+  rca_id: string;
+  rca_nome: string;
+  itens: ItemAmostraDeixado[];
+  observacao?: string;
+  lancado_por?: string;
+}
+
+/** Saldo de um item para um representante. */
+export interface SaldoItemAmostra {
+  id: string;
+  nome: string;
+  enviado: number;
+  usado: number;
+}
+
+export interface SaldoRepresentante {
+  chave: string; // rca_id, ou "nome:..." quando o nome foi digitado
+  rca_id: string;
+  rca_nome: string;
+  itens: SaldoItemAmostra[];
+  enviado: number;
+  usado: number;
+  /** Clientes onde deixou amostra (quantidade de registros). */
+  visitas: number;
+  ultima_amostra?: string; // data/hora do último registro
+  ultimo_envio?: string; // AAAA-MM-DD
+}
+
+export const chaveRepresentante = (x: { rca_id?: string; rca_nome?: string }) => x.rca_id || `nome:${x.rca_nome || ''}`;
+
+/** Junta o que foi enviado e o que foi usado, por representante e por item. */
+export function saldosPorRepresentante(amostras: Amostra[], remessas: RemessaAmostra[]): SaldoRepresentante[] {
+  const mapa = new Map<string, SaldoRepresentante & { porItem: Map<string, SaldoItemAmostra> }>();
+  const pegar = (x: { rca_id?: string; rca_nome?: string }) => {
+    const chave = chaveRepresentante(x);
+    let s = mapa.get(chave);
+    if (!s) {
+      s = { chave, rca_id: x.rca_id || '', rca_nome: x.rca_nome || '—', itens: [], enviado: 0, usado: 0, visitas: 0, porItem: new Map() };
+      mapa.set(chave, s);
+    }
+    return s;
+  };
+  const item = (s: { porItem: Map<string, SaldoItemAmostra> }, i: ItemAmostraDeixado) => {
+    let it = s.porItem.get(i.id);
+    if (!it) {
+      it = { id: i.id, nome: i.nome, enviado: 0, usado: 0 };
+      s.porItem.set(i.id, it);
+    }
+    return it;
+  };
+  remessas.forEach(r => {
+    const s = pegar(r);
+    (r.itens || []).forEach(i => {
+      const q = Number(i.quantidade) || 0;
+      item(s, i).enviado += q;
+      s.enviado += q;
+    });
+    if (!s.ultimo_envio || r.data > s.ultimo_envio) s.ultimo_envio = r.data;
+  });
+  amostras.forEach(a => {
+    const s = pegar(a);
+    s.visitas += 1;
+    (a.itens || []).forEach(i => {
+      const q = Number(i.quantidade) || 0;
+      item(s, i).usado += q;
+      s.usado += q;
+    });
+    if (!s.ultima_amostra || (a.criado_em || '') > s.ultima_amostra) s.ultima_amostra = a.criado_em;
+  });
+  return Array.from(mapa.values())
+    .map(({ porItem, ...s }) => ({ ...s, itens: Array.from(porItem.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }))
+    .sort((a, b) => a.rca_nome.localeCompare(b.rca_nome, 'pt-BR'));
+}
